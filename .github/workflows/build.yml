@@ -19,8 +19,8 @@ jobs:
         run: |
           SDK_DIR=/github/home/.buildozer/android/platform/android-sdk
           mkdir -p $SDK_DIR/cmdline-tools
-          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O cmdtools.zip
-          unzip -q cmdtools.zip -d $SDK_DIR/cmdline-tools
+          python3 -c "import urllib.request; urllib.request.urlretrieve('https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip', 'cmdtools.zip')"
+          python3 -c "import zipfile; zipfile.ZipFile('cmdtools.zip').extractall('$SDK_DIR/cmdline-tools')"
           mv $SDK_DIR/cmdline-tools/cmdline-tools $SDK_DIR/cmdline-tools/latest
           rm cmdtools.zip
           mkdir -p $SDK_DIR/tools/bin

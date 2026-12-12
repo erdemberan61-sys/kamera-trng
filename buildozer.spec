@@ -6,7 +6,7 @@ source.dir = .
 source.include_exts = py,png,jpg,kv,atlas
 version = 1.0
 
-requirements = python3==3.10.12,hostpython3==3.10.12,kivy==2.3.0,pyjnius==1.6.1,android
+requirements = python3,kivy==2.3.1,pyjnius,android
 
 orientation = portrait
 fullscreen = 0
@@ -17,6 +17,7 @@ android.minapi = 21
 android.ndk = 25b
 android.archs = arm64-v8a
 android.accept_sdk_license = True
+p4a.branch = develop
 
 [buildozer]
 log_level = 2

@@ -1,5 +1,5 @@
 [app]
-title = Kamera TRNG
+title = Hibrit TRNG
 package.name = kameratrng
 package.domain = org.erdem.trng
 source.dir = .
@@ -12,7 +12,7 @@ requirements = python3,kivy==2.3.1,pyjnius,android
 orientation = portrait
 fullscreen = 0
 
-android.permissions = CAMERA
+android.permissions = CAMERA,RECORD_AUDIO
 android.api = 33
 android.minapi = 21
 android.ndk = 25b

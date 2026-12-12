@@ -6,6 +6,7 @@ from kivy.app import App
 from kivy.clock import Clock
 from kivy.core.window import Window
 from kivy.graphics import Color, Line, RoundedRectangle
+from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.button import Button
 from kivy.uix.gridlayout import GridLayout
@@ -18,7 +19,7 @@ Window.clearcolor = (0.04, 0.05, 0.07, 1)
 
 
 class CardBox(BoxLayout):
-    def __init__(self, bg_color=(0.10, 0.12, 0.16, 1), radius=14, **kwargs):
+    def __init__(self, bg_color=(0.10, 0.12, 0.16, 1), radius=dp(12), **kwargs):
         super().__init__(**kwargs)
         with self.canvas.before:
             Color(*bg_color)
@@ -34,11 +35,11 @@ class HistoryCell(Label):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         with self.canvas.before:
-            Color(0.08, 0.09, 0.12, 1)
-            self.bg = RoundedRectangle(pos=self.pos, size=self.size, radius=[6])
-            Color(0.18, 0.21, 0.27, 1)
+            Color(0.09, 0.11, 0.15, 1)
+            self.bg = RoundedRectangle(pos=self.pos, size=self.size, radius=[dp(6)])
+            Color(0.20, 0.24, 0.31, 1)
             self.border = Line(
-                rounded_rectangle=(self.x, self.y, self.width, self.height, 6),
+                rounded_rectangle=(self.x, self.y, self.width, self.height, dp(6)),
                 width=1,
             )
         self.bind(pos=self._update, size=self._update)
@@ -46,7 +47,7 @@ class HistoryCell(Label):
     def _update(self, *args):
         self.bg.pos = self.pos
         self.bg.size = self.size
-        self.border.rounded_rectangle = (self.x, self.y, self.width, self.height, 6)
+        self.border.rounded_rectangle = (self.x, self.y, self.width, self.height, dp(6))
 
 
 class AndroidCameraGrabber:
@@ -155,10 +156,10 @@ class KameraTRNGApp(App):
         self.busy = False
         self.load_data()
 
-        root = BoxLayout(orientation="vertical", padding=[14, 12, 14, 12], spacing=10)
+        root = BoxLayout(orientation="vertical", padding=dp(14), spacing=dp(10))
 
-        # 1. Başlık
-        header = BoxLayout(orientation="vertical", size_hint_y=None, height=48, spacing=2)
+        # 1. Başlık Alanı
+        header = BoxLayout(orientation="vertical", size_hint_y=None, height=dp(52), spacing=dp(2))
         header.add_widget(
             Label(
                 text="KAMERA TRNG",
@@ -180,22 +181,24 @@ class KameraTRNGApp(App):
         result_card = CardBox(
             orientation="vertical",
             bg_color=(0.09, 0.11, 0.15, 1),
-            padding=[10, 6, 10, 8],
+            padding=[dp(10), dp(8), dp(10), dp(8)],
+            spacing=dp(4),
             size_hint_y=None,
-            height=155,
+            height=dp(175),
         )
         initial_text = str(self.history[0]) if self.history else "—"
         self.result_lbl = Label(
             text=initial_text,
-            font_size="112sp",
+            font_size="92sp",
             bold=True,
+            size_hint_y=1,
             color=(0.24, 0.88, 0.56, 1),
         )
         self.info_lbl = Label(
             text="Kayıtlı geçmiş yüklendi" if self.history else "Aralığı belirleyip butona basın",
             font_size="12sp",
             size_hint_y=None,
-            height=22,
+            height=dp(22),
             color=(0.58, 0.65, 0.74, 1),
         )
         result_card.add_widget(self.result_lbl)
@@ -203,16 +206,16 @@ class KameraTRNGApp(App):
         root.add_widget(result_card)
 
         # 3. Alt / Üst Sınır Giriş Alanı
-        range_row = BoxLayout(orientation="horizontal", spacing=10, size_hint_y=None, height=54)
+        range_row = BoxLayout(orientation="horizontal", spacing=dp(10), size_hint_y=None, height=dp(54))
 
-        min_box = CardBox(orientation="horizontal", padding=[10, 6, 6, 6], spacing=6)
+        min_box = CardBox(orientation="horizontal", padding=[dp(10), dp(6), dp(8), dp(6)], spacing=dp(6))
         min_box.add_widget(
             Label(
                 text="Alt:",
                 font_size="16sp",
                 bold=True,
                 size_hint_x=None,
-                width=42,
+                width=dp(38),
                 color=(0.65, 0.72, 0.80, 1),
             )
         )
@@ -222,21 +225,21 @@ class KameraTRNGApp(App):
             input_filter="int",
             halign="center",
             font_size="20sp",
-            padding=[4, 8, 4, 4],
             background_color=(0.04, 0.05, 0.07, 1),
             foreground_color=(1, 1, 1, 1),
             cursor_color=(0.88, 0.96, 0.25, 1),
         )
+        self.min_input.bind(size=self._center_input)
         min_box.add_widget(self.min_input)
 
-        max_box = CardBox(orientation="horizontal", padding=[10, 6, 6, 6], spacing=6)
+        max_box = CardBox(orientation="horizontal", padding=[dp(10), dp(6), dp(8), dp(6)], spacing=dp(6))
         max_box.add_widget(
             Label(
                 text="Üst:",
                 font_size="16sp",
                 bold=True,
                 size_hint_x=None,
-                width=42,
+                width=dp(38),
                 color=(0.65, 0.72, 0.80, 1),
             )
         )
@@ -246,11 +249,11 @@ class KameraTRNGApp(App):
             input_filter="int",
             halign="center",
             font_size="20sp",
-            padding=[4, 8, 4, 4],
             background_color=(0.04, 0.05, 0.07, 1),
             foreground_color=(1, 1, 1, 1),
             cursor_color=(0.88, 0.96, 0.25, 1),
         )
+        self.max_input.bind(size=self._center_input)
         max_box.add_widget(self.max_input)
 
         range_row.add_widget(min_box)
@@ -260,10 +263,10 @@ class KameraTRNGApp(App):
         # 4. Büyük SAYI ÜRET Butonu
         self.btn = Button(
             text="SAYI ÜRET",
-            font_size="26sp",
+            font_size="24sp",
             bold=True,
             size_hint_y=None,
-            height=82,
+            height=dp(72),
             background_normal="",
             background_color=(0.85, 0.92, 0.12, 1),
             color=(0.05, 0.06, 0.08, 1),
@@ -272,7 +275,7 @@ class KameraTRNGApp(App):
         root.add_widget(self.btn)
 
         # 5. Geçmiş Başlığı ve [ SIFIRLA ] Butonu
-        hist_header = BoxLayout(orientation="horizontal", size_hint_y=None, height=38, spacing=8)
+        hist_header = BoxLayout(orientation="horizontal", size_hint_y=None, height=dp(36), spacing=dp(8))
         self.hist_title = Label(
             text="SON ÜRETİMLER (0)",
             font_size="14sp",
@@ -288,9 +291,9 @@ class KameraTRNGApp(App):
             font_size="13sp",
             bold=True,
             size_hint_x=None,
-            width=118,
+            width=dp(105),
             background_normal="",
-            background_color=(0.14, 0.11, 0.13, 1),
+            background_color=(0.16, 0.11, 0.13, 1),
             color=(0.95, 0.35, 0.35, 1),
         )
         clear_btn.bind(on_release=self.clear_history)
@@ -301,7 +304,7 @@ class KameraTRNGApp(App):
 
         # 6. 4 Sütunlu Kaydırılabilir Geçmiş Sayılar Tablosu
         scroll = ScrollView(size_hint=(1, 1))
-        self.history_grid = GridLayout(cols=4, spacing=6, size_hint_y=None)
+        self.history_grid = GridLayout(cols=4, spacing=dp(6), size_hint_y=None)
         self.history_grid.bind(minimum_height=self.history_grid.setter("height"))
         scroll.add_widget(self.history_grid)
         root.add_widget(scroll)
@@ -309,6 +312,10 @@ class KameraTRNGApp(App):
         self.refresh_history_grid()
         Clock.schedule_once(self.ask_permission, 0.4)
         return root
+
+    def _center_input(self, instance, value):
+        pad_y = max(0, (instance.height - instance.line_height) / 2)
+        instance.padding = [dp(4), pad_y, dp(4), pad_y]
 
     def ask_permission(self, dt):
         if platform == "android":
@@ -329,10 +336,10 @@ class KameraTRNGApp(App):
         for idx, num in enumerate(self.history):
             cell = HistoryCell(
                 text=str(num),
-                font_size="22sp",
+                font_size="20sp",
                 bold=True,
                 size_hint_y=None,
-                height=46,
+                height=dp(46),
                 color=(0.88, 0.96, 0.25, 1) if idx == 0 else (0.94, 0.96, 0.98, 1),
             )
             self.history_grid.add_widget(cell)

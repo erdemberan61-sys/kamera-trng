@@ -50,10 +50,13 @@ class HistoryCell(Label):
         self.border.rounded_rectangle = (self.x, self.y, self.width, self.height, dp(6))
 
 
-class AutoSelectInput(TextInput):
+class ManualNumberInput(TextInput):
     def on_focus(self, instance, value):
         if value:
-            Clock.schedule_once(lambda dt: self.select_all(), 0.05)
+            Clock.schedule_once(self._move_cursor_end, 0.05)
+
+    def _move_cursor_end(self, dt):
+        self.cursor = (len(self.text), 0)
 
 
 class AndroidCameraGrabber:
@@ -132,27 +135,16 @@ class KameraTRNGApp(App):
                 with open(path, "r", encoding="utf-8") as f:
                     data = json.load(f)
                     self.history = data.get("history", [])
-                    self.saved_min = str(data.get("min", "0"))
-                    self.saved_max = str(data.get("max", "100"))
                     return
             except Exception:
                 pass
         self.history = []
-        self.saved_min = "0"
-        self.saved_max = "100"
 
     def save_data(self):
         try:
             os.makedirs(self.user_data_dir, exist_ok=True)
             with open(self.get_save_path(), "w", encoding="utf-8") as f:
-                json.dump(
-                    {
-                        "history": self.history,
-                        "min": self.min_input.text.strip(),
-                        "max": self.max_input.text.strip(),
-                    },
-                    f,
-                )
+                json.dump({"history": self.history}, f)
         except Exception:
             pass
 
@@ -211,7 +203,7 @@ class KameraTRNGApp(App):
         result_card.add_widget(self.info_lbl)
         root.add_widget(result_card)
 
-        # 3. Alt / Üst Sınır Giriş Alanı
+        # 3. Alt / Üst Sınır Giriş Alanı (Varsayılan 0 ve 100, Tam Manuel Kontrol)
         range_row = BoxLayout(orientation="horizontal", spacing=dp(10), size_hint_y=None, height=dp(54))
 
         min_box = CardBox(orientation="horizontal", padding=[dp(10), dp(6), dp(8), dp(6)], spacing=dp(6))
@@ -225,19 +217,17 @@ class KameraTRNGApp(App):
                 color=(0.65, 0.72, 0.80, 1),
             )
         )
-        self.min_input = AutoSelectInput(
-            text=self.saved_min,
+        self.min_input = ManualNumberInput(
+            text="0",
             multiline=False,
             input_type="number",
-            input_filter="int",
-            halign="center",
+            halign="left",
             font_size="20sp",
             background_color=(0.04, 0.05, 0.07, 1),
             foreground_color=(1, 1, 1, 1),
             cursor_color=(0.88, 0.96, 0.25, 1),
-            selection_color=(0.24, 0.88, 0.56, 0.35),
         )
-        self.min_input.bind(size=self._center_input)
+        self.min_input.bind(size=self._pad_input)
         min_box.add_widget(self.min_input)
 
         max_box = CardBox(orientation="horizontal", padding=[dp(10), dp(6), dp(8), dp(6)], spacing=dp(6))
@@ -251,19 +241,17 @@ class KameraTRNGApp(App):
                 color=(0.65, 0.72, 0.80, 1),
             )
         )
-        self.max_input = AutoSelectInput(
-            text=self.saved_max,
+        self.max_input = ManualNumberInput(
+            text="100",
             multiline=False,
             input_type="number",
-            input_filter="int",
-            halign="center",
+            halign="left",
             font_size="20sp",
             background_color=(0.04, 0.05, 0.07, 1),
             foreground_color=(1, 1, 1, 1),
             cursor_color=(0.88, 0.96, 0.25, 1),
-            selection_color=(0.24, 0.88, 0.56, 0.35),
         )
-        self.max_input.bind(size=self._center_input)
+        self.max_input.bind(size=self._pad_input)
         max_box.add_widget(self.max_input)
 
         range_row.add_widget(min_box)
@@ -323,9 +311,9 @@ class KameraTRNGApp(App):
         Clock.schedule_once(self.ask_permission, 0.4)
         return root
 
-    def _center_input(self, instance, value):
+    def _pad_input(self, instance, value):
         pad_y = max(0, (instance.height - instance.line_height) / 2)
-        instance.padding = [dp(4), pad_y, dp(4), pad_y]
+        instance.padding = [dp(12), pad_y, dp(8), pad_y]
 
     def ask_permission(self, dt):
         if platform == "android":
@@ -361,12 +349,15 @@ class KameraTRNGApp(App):
         self.min_input.focus = False
         self.max_input.focus = False
 
-        try:
-            min_v = int(self.min_input.text.strip())
-            max_v = int(self.max_input.text.strip())
-        except ValueError:
-            self.info_lbl.text = "Geçerli tam sayılar girin!"
+        raw_min = self.min_input.text.strip()
+        raw_max = self.max_input.text.strip()
+
+        if not raw_min.lstrip("-").isdigit() or not raw_max.lstrip("-").isdigit():
+            self.info_lbl.text = "Alt ve Üst kutulara tam sayı yazın!"
             return
+
+        min_v = int(raw_min)
+        max_v = int(raw_max)
 
         if min_v >= max_v:
             self.info_lbl.text = "Alt değer Üst değerden küçük olmalı!"

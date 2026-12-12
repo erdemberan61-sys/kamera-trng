@@ -18,7 +18,7 @@ jobs:
       - name: Build Android APK
         run: |
           git config --global --add safe.directory /__w/kamera-trng/kamera-trng
-          buildozer android debug
+          yes | buildozer android debug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

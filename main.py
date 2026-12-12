@@ -50,6 +50,12 @@ class HistoryCell(Label):
         self.border.rounded_rectangle = (self.x, self.y, self.width, self.height, dp(6))
 
 
+class AutoSelectInput(TextInput):
+    def on_focus(self, instance, value):
+        if value:
+            Clock.schedule_once(lambda dt: self.select_all(), 0.05)
+
+
 class AndroidCameraGrabber:
     def __init__(self):
         self.last_frame = None
@@ -219,15 +225,17 @@ class KameraTRNGApp(App):
                 color=(0.65, 0.72, 0.80, 1),
             )
         )
-        self.min_input = TextInput(
+        self.min_input = AutoSelectInput(
             text=self.saved_min,
             multiline=False,
+            input_type="number",
             input_filter="int",
             halign="center",
             font_size="20sp",
             background_color=(0.04, 0.05, 0.07, 1),
             foreground_color=(1, 1, 1, 1),
             cursor_color=(0.88, 0.96, 0.25, 1),
+            selection_color=(0.24, 0.88, 0.56, 0.35),
         )
         self.min_input.bind(size=self._center_input)
         min_box.add_widget(self.min_input)
@@ -243,15 +251,17 @@ class KameraTRNGApp(App):
                 color=(0.65, 0.72, 0.80, 1),
             )
         )
-        self.max_input = TextInput(
+        self.max_input = AutoSelectInput(
             text=self.saved_max,
             multiline=False,
+            input_type="number",
             input_filter="int",
             halign="center",
             font_size="20sp",
             background_color=(0.04, 0.05, 0.07, 1),
             foreground_color=(1, 1, 1, 1),
             cursor_color=(0.88, 0.96, 0.25, 1),
+            selection_color=(0.24, 0.88, 0.56, 0.35),
         )
         self.max_input.bind(size=self._center_input)
         max_box.add_widget(self.max_input)
@@ -347,6 +357,9 @@ class KameraTRNGApp(App):
     def on_generate(self, instance):
         if self.busy:
             return
+
+        self.min_input.focus = False
+        self.max_input.focus = False
 
         try:
             min_v = int(self.min_input.text.strip())

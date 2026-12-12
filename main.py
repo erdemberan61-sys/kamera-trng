@@ -1,4 +1,5 @@
 import hashlib
+import json
 import os
 import time
 from kivy.app import App
@@ -114,11 +115,45 @@ class AndroidCameraGrabber:
 
 
 class KameraTRNGApp(App):
+    def get_save_path(self):
+        return os.path.join(self.user_data_dir, "trng_history.json")
+
+    def load_data(self):
+        path = self.get_save_path()
+        if os.path.exists(path):
+            try:
+                with open(path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                    self.history = data.get("history", [])
+                    self.saved_min = str(data.get("min", "0"))
+                    self.saved_max = str(data.get("max", "100"))
+                    return
+            except Exception:
+                pass
+        self.history = []
+        self.saved_min = "0"
+        self.saved_max = "100"
+
+    def save_data(self):
+        try:
+            os.makedirs(self.user_data_dir, exist_ok=True)
+            with open(self.get_save_path(), "w", encoding="utf-8") as f:
+                json.dump(
+                    {
+                        "history": self.history,
+                        "min": self.min_input.text.strip(),
+                        "max": self.max_input.text.strip(),
+                    },
+                    f,
+                )
+        except Exception:
+            pass
+
     def build(self):
         self.title = "Kamera TRNG"
         self.grabber = AndroidCameraGrabber()
         self.busy = False
-        self.history = []
+        self.load_data()
 
         root = BoxLayout(orientation="vertical", padding=[14, 12, 14, 12], spacing=10)
 
@@ -149,14 +184,15 @@ class KameraTRNGApp(App):
             size_hint_y=None,
             height=155,
         )
+        initial_text = str(self.history[0]) if self.history else "—"
         self.result_lbl = Label(
-            text="—",
+            text=initial_text,
             font_size="112sp",
             bold=True,
             color=(0.24, 0.88, 0.56, 1),
         )
         self.info_lbl = Label(
-            text="Aralığı belirleyip butona basın",
+            text="Kayıtlı geçmiş yüklendi" if self.history else "Aralığı belirleyip butona basın",
             font_size="12sp",
             size_hint_y=None,
             height=22,
@@ -166,7 +202,7 @@ class KameraTRNGApp(App):
         result_card.add_widget(self.info_lbl)
         root.add_widget(result_card)
 
-        # 3. Alt / Üst Sınır Giriş Alanı (Sıkışmayan Geniş Tasarım)
+        # 3. Alt / Üst Sınır Giriş Alanı
         range_row = BoxLayout(orientation="horizontal", spacing=10, size_hint_y=None, height=54)
 
         min_box = CardBox(orientation="horizontal", padding=[10, 6, 6, 6], spacing=6)
@@ -181,7 +217,7 @@ class KameraTRNGApp(App):
             )
         )
         self.min_input = TextInput(
-            text="0",
+            text=self.saved_min,
             multiline=False,
             input_filter="int",
             halign="center",
@@ -205,7 +241,7 @@ class KameraTRNGApp(App):
             )
         )
         self.max_input = TextInput(
-            text="100",
+            text=self.saved_max,
             multiline=False,
             input_filter="int",
             halign="center",
@@ -221,7 +257,7 @@ class KameraTRNGApp(App):
         range_row.add_widget(max_box)
         root.add_widget(range_row)
 
-        # 4. Büyük ve Yukarı Alınmış SAYI ÜRET Butonu
+        # 4. Büyük SAYI ÜRET Butonu
         self.btn = Button(
             text="SAYI ÜRET",
             font_size="26sp",
@@ -270,6 +306,7 @@ class KameraTRNGApp(App):
         scroll.add_widget(self.history_grid)
         root.add_widget(scroll)
 
+        self.refresh_history_grid()
         Clock.schedule_once(self.ask_permission, 0.4)
         return root
 
@@ -280,6 +317,7 @@ class KameraTRNGApp(App):
 
     def clear_history(self, instance):
         self.history.clear()
+        self.save_data()
         self.history_grid.clear_widgets()
         self.hist_title.text = "SON ÜRETİMLER (0)"
         self.result_lbl.text = "—"
@@ -334,6 +372,7 @@ class KameraTRNGApp(App):
             self.info_lbl.text = f"Sensör: {cam_kb} KB | SHA-256: {digest.hex()[:10].upper()}"
 
             self.history.insert(0, result)
+            self.save_data()
             self.refresh_history_grid()
 
             self.busy = False

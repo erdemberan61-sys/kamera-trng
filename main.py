@@ -4,18 +4,20 @@ import time
 from kivy.app import App
 from kivy.clock import Clock
 from kivy.core.window import Window
-from kivy.graphics import Color, RoundedRectangle
+from kivy.graphics import Color, Line, RoundedRectangle
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.button import Button
+from kivy.uix.gridlayout import GridLayout
 from kivy.uix.label import Label
+from kivy.uix.scrollview import ScrollView
 from kivy.uix.textinput import TextInput
 from kivy.utils import platform
 
-Window.clearcolor = (0.07, 0.08, 0.11, 1)
+Window.clearcolor = (0.04, 0.05, 0.07, 1)
 
 
 class CardBox(BoxLayout):
-    def __init__(self, bg_color=(0.13, 0.15, 0.20, 1), radius=20, **kwargs):
+    def __init__(self, bg_color=(0.10, 0.12, 0.16, 1), radius=14, **kwargs):
         super().__init__(**kwargs)
         with self.canvas.before:
             Color(*bg_color)
@@ -25,6 +27,25 @@ class CardBox(BoxLayout):
     def _update(self, *args):
         self.rect.pos = self.pos
         self.rect.size = self.size
+
+
+class HistoryCell(Label):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        with self.canvas.before:
+            Color(0.08, 0.09, 0.12, 1)
+            self.bg = RoundedRectangle(pos=self.pos, size=self.size, radius=[6])
+            Color(0.18, 0.21, 0.27, 1)
+            self.border = Line(
+                rounded_rectangle=(self.x, self.y, self.width, self.height, 6),
+                width=1,
+            )
+        self.bind(pos=self._update, size=self._update)
+
+    def _update(self, *args):
+        self.bg.pos = self.pos
+        self.bg.size = self.size
+        self.border.rounded_rectangle = (self.x, self.y, self.width, self.height, 6)
 
 
 class AndroidCameraGrabber:
@@ -97,95 +118,157 @@ class KameraTRNGApp(App):
         self.title = "Kamera TRNG"
         self.grabber = AndroidCameraGrabber()
         self.busy = False
+        self.history = []
 
-        root = BoxLayout(orientation="vertical", padding=22, spacing=18)
+        root = BoxLayout(orientation="vertical", padding=[14, 12, 14, 12], spacing=10)
 
-        header = BoxLayout(orientation="vertical", size_hint_y=None, height=68, spacing=4)
+        # 1. Başlık
+        header = BoxLayout(orientation="vertical", size_hint_y=None, height=48, spacing=2)
         header.add_widget(
             Label(
-                text="GERÇEK RASTGELE SAYI",
+                text="KAMERA TRNG",
                 font_size="22sp",
                 bold=True,
-                color=(0.95, 0.96, 0.98, 1),
+                color=(0.88, 0.96, 0.25, 1),
             )
         )
         header.add_widget(
             Label(
-                text="Kamera Sensör Entropisi + SHA-256",
-                font_size="13sp",
-                color=(0.55, 0.62, 0.72, 1),
+                text="Gerçek Rastgele Sayı Üreteci (SHA-256)",
+                font_size="12sp",
+                color=(0.55, 0.60, 0.68, 1),
             )
         )
         root.add_widget(header)
 
-        result_card = CardBox(orientation="vertical", padding=20, spacing=8, size_hint_y=0.46)
+        # 2. Büyük Sayı Gösterge Kartı
+        result_card = CardBox(
+            orientation="vertical",
+            bg_color=(0.09, 0.11, 0.15, 1),
+            padding=[10, 6, 10, 8],
+            size_hint_y=None,
+            height=155,
+        )
         self.result_lbl = Label(
             text="—",
-            font_size="78sp",
+            font_size="112sp",
             bold=True,
-            color=(0.24, 0.86, 0.56, 1),
+            color=(0.24, 0.88, 0.56, 1),
         )
         self.info_lbl = Label(
-            text="Aralığı seçip butona basın",
-            font_size="13sp",
-            color=(0.60, 0.67, 0.76, 1),
+            text="Aralığı belirleyip butona basın",
+            font_size="12sp",
+            size_hint_y=None,
+            height=22,
+            color=(0.58, 0.65, 0.74, 1),
         )
         result_card.add_widget(self.result_lbl)
         result_card.add_widget(self.info_lbl)
         root.add_widget(result_card)
 
-        range_card = CardBox(
-            orientation="horizontal",
-            padding=16,
-            spacing=14,
-            size_hint_y=None,
-            height=108,
-        )
+        # 3. Alt / Üst Sınır Giriş Alanı (Sıkışmayan Geniş Tasarım)
+        range_row = BoxLayout(orientation="horizontal", spacing=10, size_hint_y=None, height=54)
 
-        min_col = BoxLayout(orientation="vertical", spacing=6)
-        min_col.add_widget(Label(text="En Küçük (Min)", font_size="13sp", color=(0.72, 0.77, 0.84, 1)))
+        min_box = CardBox(orientation="horizontal", padding=[10, 6, 6, 6], spacing=6)
+        min_box.add_widget(
+            Label(
+                text="Alt:",
+                font_size="16sp",
+                bold=True,
+                size_hint_x=None,
+                width=42,
+                color=(0.65, 0.72, 0.80, 1),
+            )
+        )
         self.min_input = TextInput(
             text="0",
             multiline=False,
             input_filter="int",
             halign="center",
-            font_size="22sp",
-            background_color=(0.07, 0.08, 0.11, 1),
+            font_size="20sp",
+            padding=[4, 8, 4, 4],
+            background_color=(0.04, 0.05, 0.07, 1),
             foreground_color=(1, 1, 1, 1),
-            cursor_color=(0.24, 0.86, 0.56, 1),
+            cursor_color=(0.88, 0.96, 0.25, 1),
         )
-        min_col.add_widget(self.min_input)
+        min_box.add_widget(self.min_input)
 
-        max_col = BoxLayout(orientation="vertical", spacing=6)
-        max_col.add_widget(Label(text="En Büyük (Max)", font_size="13sp", color=(0.72, 0.77, 0.84, 1)))
+        max_box = CardBox(orientation="horizontal", padding=[10, 6, 6, 6], spacing=6)
+        max_box.add_widget(
+            Label(
+                text="Üst:",
+                font_size="16sp",
+                bold=True,
+                size_hint_x=None,
+                width=42,
+                color=(0.65, 0.72, 0.80, 1),
+            )
+        )
         self.max_input = TextInput(
             text="100",
             multiline=False,
             input_filter="int",
             halign="center",
-            font_size="22sp",
-            background_color=(0.07, 0.08, 0.11, 1),
+            font_size="20sp",
+            padding=[4, 8, 4, 4],
+            background_color=(0.04, 0.05, 0.07, 1),
             foreground_color=(1, 1, 1, 1),
-            cursor_color=(0.24, 0.86, 0.56, 1),
+            cursor_color=(0.88, 0.96, 0.25, 1),
         )
-        max_col.add_widget(self.max_input)
+        max_box.add_widget(self.max_input)
 
-        range_card.add_widget(min_col)
-        range_card.add_widget(max_col)
-        root.add_widget(range_card)
+        range_row.add_widget(min_box)
+        range_row.add_widget(max_box)
+        root.add_widget(range_row)
 
+        # 4. Büyük ve Yukarı Alınmış SAYI ÜRET Butonu
         self.btn = Button(
             text="SAYI ÜRET",
-            font_size="20sp",
+            font_size="26sp",
             bold=True,
             size_hint_y=None,
-            height=68,
+            height=82,
             background_normal="",
-            background_color=(0.18, 0.68, 0.45, 1),
-            color=(1, 1, 1, 1),
+            background_color=(0.85, 0.92, 0.12, 1),
+            color=(0.05, 0.06, 0.08, 1),
         )
         self.btn.bind(on_release=self.on_generate)
         root.add_widget(self.btn)
+
+        # 5. Geçmiş Başlığı ve [ SIFIRLA ] Butonu
+        hist_header = BoxLayout(orientation="horizontal", size_hint_y=None, height=38, spacing=8)
+        self.hist_title = Label(
+            text="SON ÜRETİMLER (0)",
+            font_size="14sp",
+            bold=True,
+            halign="left",
+            valign="middle",
+            color=(0.72, 0.77, 0.84, 1),
+        )
+        self.hist_title.bind(size=self.hist_title.setter("text_size"))
+
+        clear_btn = Button(
+            text="[ SIFIRLA ]",
+            font_size="13sp",
+            bold=True,
+            size_hint_x=None,
+            width=118,
+            background_normal="",
+            background_color=(0.14, 0.11, 0.13, 1),
+            color=(0.95, 0.35, 0.35, 1),
+        )
+        clear_btn.bind(on_release=self.clear_history)
+
+        hist_header.add_widget(self.hist_title)
+        hist_header.add_widget(clear_btn)
+        root.add_widget(hist_header)
+
+        # 6. 4 Sütunlu Kaydırılabilir Geçmiş Sayılar Tablosu
+        scroll = ScrollView(size_hint=(1, 1))
+        self.history_grid = GridLayout(cols=4, spacing=6, size_hint_y=None)
+        self.history_grid.bind(minimum_height=self.history_grid.setter("height"))
+        scroll.add_widget(self.history_grid)
+        root.add_widget(scroll)
 
         Clock.schedule_once(self.ask_permission, 0.4)
         return root
@@ -194,6 +277,27 @@ class KameraTRNGApp(App):
         if platform == "android":
             from android.permissions import Permission, request_permissions
             request_permissions([Permission.CAMERA])
+
+    def clear_history(self, instance):
+        self.history.clear()
+        self.history_grid.clear_widgets()
+        self.hist_title.text = "SON ÜRETİMLER (0)"
+        self.result_lbl.text = "—"
+        self.info_lbl.text = "Geçmiş sıfırlandı"
+
+    def refresh_history_grid(self):
+        self.history_grid.clear_widgets()
+        self.hist_title.text = f"SON ÜRETİMLER ({len(self.history)})"
+        for idx, num in enumerate(self.history):
+            cell = HistoryCell(
+                text=str(num),
+                font_size="22sp",
+                bold=True,
+                size_hint_y=None,
+                height=46,
+                color=(0.88, 0.96, 0.25, 1) if idx == 0 else (0.94, 0.96, 0.98, 1),
+            )
+            self.history_grid.add_widget(cell)
 
     def on_generate(self, instance):
         if self.busy:
@@ -207,12 +311,12 @@ class KameraTRNGApp(App):
             return
 
         if min_v >= max_v:
-            self.info_lbl.text = "Min değeri Max'tan küçük olmalı!"
+            self.info_lbl.text = "Alt değer Üst değerden küçük olmalı!"
             return
 
         self.busy = True
         self.btn.disabled = True
-        self.info_lbl.text = "Sensör verisi yakalanıyor..."
+        self.info_lbl.text = "Sensör okunuyor..."
 
         def on_frame_ready(frame_bytes):
             pool = bytearray()
@@ -228,6 +332,10 @@ class KameraTRNGApp(App):
             self.result_lbl.text = str(result)
             cam_kb = len(frame_bytes) // 1024
             self.info_lbl.text = f"Sensör: {cam_kb} KB | SHA-256: {digest.hex()[:10].upper()}"
+
+            self.history.insert(0, result)
+            self.refresh_history_grid()
+
             self.busy = False
             self.btn.disabled = False
 

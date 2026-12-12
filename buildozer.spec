@@ -1,6 +1,6 @@
 [app]
 title = Hibrit TRNG
-package.name = kameratrng
+package.name = hibrittrng
 package.domain = org.erdem.trng
 source.dir = .
 source.include_exts = py,png,jpg,kv,atlas

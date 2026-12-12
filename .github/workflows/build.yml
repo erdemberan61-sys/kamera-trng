@@ -8,17 +8,17 @@ on:
 jobs:
   build:
     runs-on: ubuntu-22.04
+    container:
+      image: ghcr.io/kivy/buildozer:latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Build with Official Buildozer Container
-        uses: ArtemSBulgakov/buildozer-action@v1
-        id: buildozer
-        with:
-          buildozer_version: master
-          command: buildozer android debug
+      - name: Build Android APK
+        run: |
+          git config --global --add safe.directory /__w/kamera-trng/kamera-trng
+          buildozer android debug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

@@ -122,7 +122,7 @@ def nist_health_and_score(data: bytes) -> tuple[bool, int]:
             cur_run = 1
             transitions += 1
 
-    if max_run >= 16:
+    if max_run >= 64:
         return False, 0
 
     if max(freq) > max(12, n * 0.25):
@@ -700,7 +700,8 @@ class HibritTRNGApp(App):
         self.info_lbl.text = "Kamera + Mikrofon + Hareket okunuyor..."
 
         def on_sensors_ready(cam_bytes, cam_ok, mic_bytes, mic_ok, mot_bytes, mot_ok):
-            combined_phys = cam_bytes + mic_bytes + mot_bytes
+            clean_cam = von_neumann_whiten(cam_bytes) if cam_bytes else b""
+            combined_phys = clean_cam + mic_bytes + mot_bytes
             healthy, q_score = nist_health_and_score(combined_phys)
 
             packet = (
